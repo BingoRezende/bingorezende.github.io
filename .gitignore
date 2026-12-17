@@ -1,0 +1,5 @@
+node_modules/
+dist/
+pnpm-workspace-state-v1.json
+tsconfig.tsbuildinfo
+.direnv/
