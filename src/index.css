@@ -161,8 +161,38 @@ body {
 .history-pill-latest {
   background: var(--surface-2);
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--text-dim) inset;
+  animation: pill-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1),
+    pill-glow 1.6s ease-out;
 }
+
+@keyframes pill-pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pill-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--c, var(--accent)) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+.history-pill-latest.history-pill-B { --c: var(--b); }
+.history-pill-latest.history-pill-I { --c: var(--i); }
+.history-pill-latest.history-pill-N { --c: var(--n); }
+.history-pill-latest.history-pill-G { --c: var(--g); }
+.history-pill-latest.history-pill-O { --c: var(--o); }
 
 /* ---------- joke toast (fixed at top, overlays, never pushes layout) ---------- */
 
