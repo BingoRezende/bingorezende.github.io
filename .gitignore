@@ -3,3 +3,7 @@ dist/
 pnpm-workspace-state-v1.json
 tsconfig.tsbuildinfo
 .direnv/
+
+.env
+.env.local
+.env.*.local

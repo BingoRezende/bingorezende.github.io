@@ -1,0 +1,5 @@
+# Deferred Items — Phase 01
+
+- `pnpm-workspace.yaml` contains an unfilled template (`allowBuilds: esbuild: "set this to true or false"`) and pnpm 12 warns that the `pnpm.onlyBuiltDependencies` field in package.json is no longer read. esbuild's postinstall is therefore skipped; `pnpm build` works regardless (the platform binary comes from optional dependencies). Out of scope for plan 01-01 — left untouched. status: open
+- EMQX public broker (`wss://broker.emqx.io:8084/mqtt`) no longer delivers retained messages to fresh clean-session subscribers (probed 2026-12-19, QoS 0 and QoS 1; the 2026-12-18 research recorded retained working 6/6 on it). Live pub/sub works. JOIN-02 (retained mid-game join) therefore depends on the HiveMQ default (`DEFAULT_BROKERS[0]`, the app default). Not worked around — D-08's configurable broker and Phase 2 failover own the fix. status: open
+- Human verification items (two-phone draw→mirror check, viewer visual/empty-state/status checks) are listed open in 01-01-SUMMARY.md under "Human verification needed". status: open

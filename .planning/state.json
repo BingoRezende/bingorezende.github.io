@@ -1,0 +1,23 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Live Sync — Draw Once, Mirrored Everywhere",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "Trustworthy at the Table",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 1 of 2 · 0% · executing"
+  },
+  "updated_at": "2026-12-19T21:47:40.711Z"
+}

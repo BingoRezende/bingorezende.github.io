@@ -735,3 +735,193 @@ body {
     grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   }
 }
+
+/* ---------- Sync: master chip + follower mobile view ---------- */
+
+.sync-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.sync-chip-live { color: var(--g); border-color: color-mix(in srgb, var(--g) 40%, transparent); }
+.sync-chip-error { color: var(--b); border-color: color-mix(in srgb, var(--b) 40%, transparent); }
+.sync-chip-connecting { color: var(--n); }
+
+.sync-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+.sync-chip-connecting .sync-dot,
+.follow-status-connecting .sync-dot {
+  animation: sync-pulse 1s ease-in-out infinite;
+}
+@keyframes sync-pulse {
+  50% { opacity: 0.25; }
+}
+
+.sync-sheet { max-width: 420px; }
+.sync-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin: 0.25rem 0 0.4rem;
+}
+.sync-input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+}
+.sync-input:focus {
+  outline: 2px solid var(--accent);
+}
+.sync-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+.sync-qr-block {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sync-qr {
+  width: min(320px, 70vw);
+  height: auto;
+  border-radius: 12px;
+  background: #fff;
+  padding: 8px;
+}
+.sync-qr-empty {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+.sync-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+.sync-url {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8rem;
+  word-break: break-all;
+  text-align: center;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Follower (mobile) view: only the current number. */
+.follow {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--bg);
+  color: var(--text);
+  padding: 1rem;
+  text-align: center;
+  overflow: hidden;
+}
+.follow-letter {
+  font-size: clamp(1.6rem, min(9vw, 12vh), 4rem);
+  font-weight: 800;
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+  color: var(--text-dim);
+}
+.follow-number {
+  /* Fit the smaller viewport dimension: width-bound in portrait,
+     height-bound when the phone is rotated to landscape. */
+  font-size: clamp(6rem, min(50vw, 72vh), 22rem);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: var(--hero-text-shadow);
+}
+.follow-number-B { color: var(--b); }
+.follow-number-I { color: var(--i); }
+.follow-number-N { color: var(--n); }
+.follow-number-G { color: var(--g); }
+.follow-number-O { color: var(--o); }
+.follow-wait {
+  font-size: clamp(1.2rem, min(6vw, 8vh), 2.4rem);
+  color: var(--text-dim);
+}
+.follow-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+.follow-status-live { color: var(--g); }
+.follow-status-error { color: var(--b); }
+.follow-word {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+/* ---------- Kebab menu ---------- */
+
+.menu-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 240px;
+  padding: 0.5rem;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:hover {
+  background: var(--surface-2);
+}
+.menu-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.25rem;
+}
+.menu-status .sync-chip-live { color: var(--g); }
+.menu-status .sync-chip-error { color: var(--b); }
+.menu-status .sync-chip-connecting { color: var(--n); }

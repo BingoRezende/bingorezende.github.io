@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
 import { THEMES, getTheme, loadThemeId } from "./themes";
 import { jokesFor, loadJokes, saveJokes, type Jokes } from "./jokes";
 import JokesPage from "./JokesPage";
+import FollowerPage from "./FollowerPage";
+import { letterFor } from "./letter";
+import { gameSlug, syncConfigured, useMasterSync } from "./sync";
 
 const LETTERS = ["B", "I", "N", "G", "O"] as const;
 const RANGES: Record<(typeof LETTERS)[number], [number, number]> = {
@@ -11,14 +15,6 @@ const RANGES: Record<(typeof LETTERS)[number], [number, number]> = {
   G: [46, 60],
   O: [61, 75],
 };
-
-function letterFor(n: number): string {
-  if (n <= 15) return "B";
-  if (n <= 30) return "I";
-  if (n <= 45) return "N";
-  if (n <= 60) return "G";
-  return "O";
-}
 
 function allNumbers(): number[] {
   const out: number[] = [];
@@ -93,6 +89,39 @@ const UndoIcon = () => (
   </svg>
 );
 
+const DotsIcon = () => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="5" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="12" cy="19" r="1.8" />
+  </svg>
+);
+
+const SyncIcon = () => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M2 16.1A5 5 0 0 1 5.9 20" />
+    <path d="M2 12.05A9 9 0 0 1 9.95 20" />
+    <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
+    <line x1="2" y1="20" x2="2.01" y2="20" />
+  </svg>
+);
+
 const ResetIcon = () => (
   <svg
     className="btn-icon"
@@ -111,8 +140,27 @@ const ResetIcon = () => (
   </svg>
 );
 
+const joinWord =
+  typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("join")
+    : null;
+
 export default function App() {
+  // Follower mode: any device opening ?join=<word> sees only the current number.
+  if (joinWord) {
+    return <FollowerPage word={joinWord} />;
+  }
+
   const [history, setHistory] = useState<number[]>(loadHistory);
+  const [gameWord, setGameWord] = useState<string | null>(() =>
+    localStorage.getItem("bingo-game")
+  );
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [wordInput, setWordInput] = useState("");
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { status: syncStatus, peers } = useMasterSync(gameWord, history);
   const [themeId, setThemeId] = useState<string>(loadThemeId);
   const [themesOpen, setThemesOpen] = useState(false);
   const [jokesOpen, setJokesOpen] = useState(false);
@@ -241,6 +289,24 @@ export default function App() {
 
   const lastLetter = last !== null ? letterFor(last) : null;
 
+  const joinUrl = gameWord
+    ? `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(gameSlug(gameWord))}`
+    : null;
+
+  useEffect(() => {
+    if (!syncOpen || !joinUrl) {
+      setQrDataUrl(null);
+      return;
+    }
+    let alive = true;
+    QRCode.toDataURL(joinUrl, { width: 320, margin: 1 }).then((d) => {
+      if (alive) setQrDataUrl(d);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [syncOpen, joinUrl]);
+
   // Joke toast: pops at the top whenever the drawn number has frases.
   const lastJokes = last !== null ? jokesFor(jokes, last) : [];
   useEffect(() => {
@@ -268,19 +334,11 @@ export default function App() {
           </div>
           <button
             className="theme-toggle"
-            onClick={() => setJokesOpen(true)}
-            aria-label="Edit bingo jokes"
-            title="Edit bingo jokes"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Menu"
+            title="Menu"
           >
-            <JokesIcon />
-          </button>
-          <button
-            className="theme-toggle"
-            onClick={() => setThemesOpen(true)}
-            aria-label="Change theme"
-            title="Change theme"
-          >
-            <ThemeIcon />
+            <DotsIcon />
           </button>
         </div>
       </header>
@@ -316,7 +374,7 @@ export default function App() {
               <span className="hero-number">{last}</span>
             </>
           ) : (
-            <span className="hero-empty">{remaining === 0 ? "All drawn 🎉" : "Hold to draw"}</span>
+            <span className="hero-empty">{remaining === 0 ? "All drawn" : "Hold to draw"}</span>
           )}
           {holding && <span className="hero-hold-bar" style={{ animationDuration: `${HOLD_MS}ms` }} />}
         </section>
@@ -416,6 +474,142 @@ export default function App() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {menuOpen && (
+        <div className="theme-backdrop" onClick={() => setMenuOpen(false)}>
+          <div
+            className="theme-sheet menu-sheet"
+            role="menu"
+            aria-label="Menu"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {syncConfigured && (
+              <>
+                <div className="menu-status">
+                  <span className={`sync-dot sync-chip-${syncStatus}`} />
+                  <span>
+                    {gameWord
+                      ? syncStatus === "live"
+                        ? `Live · ${peers} online`
+                        : `Sync ${syncStatus}`
+                      : "Sync off"}
+                  </span>
+                </div>
+                <button
+                  className="menu-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setWordInput(gameWord ?? "");
+                    setSyncOpen(true);
+                    setMenuOpen(false);
+                  }}
+                >
+                  <SyncIcon /> Sync settings
+                </button>
+              </>
+            )}
+            <button
+              className="menu-item"
+              role="menuitem"
+              onClick={() => {
+                setJokesOpen(true);
+                setMenuOpen(false);
+              }}
+            >
+              <JokesIcon /> Edit bingo jokes
+            </button>
+            <button
+              className="menu-item"
+              role="menuitem"
+              onClick={() => {
+                setThemesOpen(true);
+                setMenuOpen(false);
+              }}
+            >
+              <ThemeIcon /> Change theme
+            </button>
+          </div>
+        </div>
+      )}
+
+      {syncOpen && (
+        <div className="theme-backdrop" onClick={() => setSyncOpen(false)}>
+          <div
+            className="theme-sheet sync-sheet"
+            role="dialog"
+            aria-label="Sync settings"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="theme-sheet-title">Sync to mobiles</div>
+            <label className="sync-label" htmlFor="game-word">
+              Game word password
+            </label>
+            <input
+              id="game-word"
+              className="sync-input"
+              value={wordInput}
+              onChange={(e) => setWordInput(e.target.value)}
+              placeholder="e.g. friday-night"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <div className="sync-actions">
+              <button
+                className="btn btn-ghost"
+                onClick={() => {
+                  const w = wordInput.trim();
+                  localStorage.setItem("bingo-game", w);
+                  setGameWord(w || null);
+                  setCopied(false);
+                }}
+                disabled={wordInput.trim().length === 0}
+              >
+                Connect
+              </button>
+              <button
+                className="btn btn-ghost btn-danger"
+                onClick={() => {
+                  localStorage.removeItem("bingo-game");
+                  setGameWord(null);
+                  setWordInput("");
+                  setQrDataUrl(null);
+                }}
+                disabled={!gameWord}
+              >
+                Disconnect
+              </button>
+              <button className="btn btn-ghost" onClick={() => setSyncOpen(false)}>
+                Close
+              </button>
+            </div>
+            {joinUrl && (
+              <div className="sync-qr-block">
+                {qrDataUrl ? (
+                  <img className="sync-qr" src={qrDataUrl} alt="Join QR code" />
+                ) : (
+                  <div className="sync-qr-empty">Generating QR…</div>
+                )}
+                <p className="sync-hint">
+                  Scan to join <strong>{gameSlug(gameWord ?? "")}</strong>, or open:
+                </p>
+                <button
+                  className="sync-url"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(joinUrl).then(() => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 1500);
+                    });
+                  }}
+                  title="Copy join link"
+                >
+                  {copied ? "Copied!" : joinUrl}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
