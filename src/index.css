@@ -925,3 +925,13 @@ body {
 .menu-status .sync-chip-live { color: var(--g); }
 .menu-status .sync-chip-error { color: var(--b); }
 .menu-status .sync-chip-connecting { color: var(--n); }
+
+.sync-warn {
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--b) 40%, transparent);
+  background: color-mix(in srgb, var(--b) 12%, var(--surface));
+  color: var(--b);
+  font-size: 0.85rem;
+}

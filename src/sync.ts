@@ -12,6 +12,16 @@ const anonKey = [
 /** True when VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are both set. */
 export const syncConfigured = Boolean(url && anonKey);
 
+if (!syncConfigured && typeof console !== "undefined") {
+  // eslint-disable-next-line no-console
+  console.warn(
+    "[sync] Supabase keys missing at build time (VITE_SUPABASE_URL + " +
+      "VITE_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_ANON_KEY). " +
+      "Sync is disabled. On GitHub Pages these come from repo Actions secrets — " +
+      "check Settings -> Secrets and that the deploy workflow passes them to `pnpm build`."
+  );
+}
+
 let client: SupabaseClient | null = null;
 export function getSupabase(): SupabaseClient | null {
   if (!syncConfigured) return null;

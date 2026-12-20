@@ -486,31 +486,29 @@ export default function App() {
             aria-label="Menu"
             onClick={(e) => e.stopPropagation()}
           >
-            {syncConfigured && (
-              <>
-                <div className="menu-status">
-                  <span className={`sync-dot sync-chip-${syncStatus}`} />
-                  <span>
-                    {gameWord
-                      ? syncStatus === "live"
-                        ? `Live · ${peers} online`
-                        : `Sync ${syncStatus}`
-                      : "Sync off"}
-                  </span>
-                </div>
-                <button
-                  className="menu-item"
-                  role="menuitem"
-                  onClick={() => {
-                    setWordInput(gameWord ?? "");
-                    setSyncOpen(true);
-                    setMenuOpen(false);
-                  }}
-                >
-                  <SyncIcon /> Sync settings
-                </button>
-              </>
-            )}
+            <div className="menu-status">
+              <span className={`sync-dot sync-chip-${syncConfigured ? syncStatus : "off"}`} />
+              <span>
+                {!syncConfigured
+                  ? "Sync off — no Supabase keys in this build"
+                  : gameWord
+                    ? syncStatus === "live"
+                      ? `Live · ${peers} online`
+                      : `Sync ${syncStatus}`
+                    : "Sync off"}
+              </span>
+            </div>
+            <button
+              className="menu-item"
+              role="menuitem"
+              onClick={() => {
+                setWordInput(gameWord ?? "");
+                setSyncOpen(true);
+                setMenuOpen(false);
+              }}
+            >
+              <SyncIcon /> Sync settings
+            </button>
             <button
               className="menu-item"
               role="menuitem"
@@ -544,6 +542,13 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="theme-sheet-title">Sync to mobiles</div>
+            {!syncConfigured && (
+              <p className="sync-warn">
+                This build has no Supabase keys, so sync is disabled. Locally: put
+                VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env. On
+                GitHub Pages: add them as repo Actions secrets and redeploy.
+              </p>
+            )}
             <label className="sync-label" htmlFor="game-word">
               Game word password
             </label>
