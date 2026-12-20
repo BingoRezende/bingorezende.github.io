@@ -856,7 +856,7 @@ body {
 .follow-number {
   /* Fit the smaller viewport dimension: width-bound in portrait,
      height-bound when the phone is rotated to landscape. */
-  font-size: clamp(6rem, min(50vw, 72vh), 22rem);
+  font-size: clamp(5rem, min(50vw, 55vh), 22rem);
   font-weight: 900;
   line-height: 1;
   text-shadow: var(--hero-text-shadow);
@@ -934,4 +934,26 @@ body {
   background: color-mix(in srgb, var(--b) 12%, var(--surface));
   color: var(--b);
   font-size: 0.85rem;
+}
+
+.follow-history {
+  width: min(92vw, 720px);
+  justify-content: flex-start;
+}
+
+/* Landscape phones: compact everything so the viewer fits without scrolling. */
+@media (max-height: 520px) {
+  .follow {
+    gap: 0.25rem;
+    padding: 0.4rem;
+  }
+  .follow-history {
+    min-height: 32px;
+    padding: 0;
+  }
+  .history-pill {
+    height: 28px;
+    min-width: 34px;
+    font-size: 0.8rem;
+  }
 }

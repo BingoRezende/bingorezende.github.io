@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useFollowerSync } from "./sync";
 import { letterFor } from "./letter";
 
@@ -18,6 +19,17 @@ export default function FollowerPage({ word }: { word: string }) {
   // so the master controls the reveal to the audience. On the very first
   // draw there is nothing behind it, so the first number shows as-is.
   const last = history.length > 0 ? history[Math.max(0, history.length - 2)] : null;
+  // Strip mirrors only what the viewer has seen: everything up to and
+  // including the hero number, without the master's unpublished current one.
+  const shown = history.slice(0, Math.max(0, history.length - 1));
+  const stripRef = useRef<HTMLDivElement>(null);
+
+  // Keep the newest drawn number visible in the horizontal strip.
+  useEffect(() => {
+    const el = stripRef.current;
+    if (el && typeof el.scrollTo === "function")
+      el.scrollTo({ left: el.scrollWidth, behavior: "smooth" });
+  }, [history]);
   const letter = last !== null ? letterFor(last) : null;
 
   return (
@@ -29,6 +41,20 @@ export default function FollowerPage({ word }: { word: string }) {
         </>
       ) : (
         <span className="follow-wait">Waiting for caller…</span>
+      )}
+      {shown.length > 0 && (
+        <div className="history-strip follow-history" ref={stripRef} aria-label="Draw history">
+          {shown.map((n, i) => (
+            <span
+              key={`${n}-${i}`}
+              className={`history-pill history-pill-${letterFor(n)} ${
+                i === shown.length - 1 ? "history-pill-latest" : ""
+              }`}
+            >
+              {n}
+            </span>
+          ))}
+        </div>
       )}
       <div className={`follow-status follow-status-${status}`} role="status">
         <span className="sync-dot" />

@@ -50,6 +50,14 @@ describe("FollowerPage viewer lag", () => {
     expect(container.querySelector(".follow-number")?.className).toContain("follow-number-B");
   });
 
+  it("shows only past numbers in the strip, without the master's current one", () => {
+    const { container } = renderWithHistory([5, 9, 16]);
+    const pills = [...container.querySelectorAll(".history-pill")].map(
+      (p) => p.textContent
+    );
+    expect(pills).toEqual(["5", "9"]);
+  });
+
   it("reflects connection status", () => {
     const { container } = renderWithHistory([1, 2], "error");
     expect(container.querySelector(".follow-status")?.textContent).toContain("Disconnected");
