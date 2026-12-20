@@ -5,6 +5,7 @@ import { jokesFor, loadJokes, saveJokes, type Jokes } from "./jokes";
 import JokesPage from "./JokesPage";
 import FollowerPage from "./FollowerPage";
 import { letterFor } from "./letter";
+import { appendNumber, removeNumber } from "./history";
 import { gameSlug, syncConfigured, useMasterSync } from "./sync";
 
 const LETTERS = ["B", "I", "N", "G", "O"] as const;
@@ -86,6 +87,26 @@ const UndoIcon = () => (
   >
     <path d="M9 14 4 9l5-5" />
     <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </svg>
+);
+
+const CallIcon = () => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3v3" />
+    <path d="M12 18v3" />
+    <path d="M3 12h3" />
+    <path d="M18 12h3" />
+    <circle cx="12" cy="12" r="5" />
   </svg>
 );
 
@@ -171,6 +192,14 @@ export default function App() {
   const historyStripRef = useRef<HTMLDivElement>(null);
   const holdTimerRef = useRef<number | null>(null);
   const [holding, setHolding] = useState(false);
+  // Live-call mode: the real caller draws; the master only annotates.
+  const [liveMode, setLiveMode] = useState(
+    () => localStorage.getItem("bingo-mode") === "live"
+  );
+
+  useEffect(() => {
+    localStorage.setItem("bingo-mode", liveMode ? "live" : "random");
+  }, [liveMode]);
 
   useEffect(() => {
     localStorage.setItem("bingo-history", JSON.stringify(history));
@@ -221,6 +250,13 @@ export default function App() {
   const last = history.length > 0 ? history[history.length - 1] : null;
   const remaining = 75 - drawn.size;
 
+  const flashOnce = useCallback(() => {
+    setFlash(true);
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setFlash(false), 450);
+    if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
+  }, []);
+
   const draw = useCallback(() => {
     setHistory((prev) => {
       const pool = allNumbers().filter((n) => !prev.includes(n));
@@ -228,10 +264,21 @@ export default function App() {
       const pick = pool[Math.floor(Math.random() * pool.length)];
       return [...prev, pick];
     });
-    setFlash(true);
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setFlash(false), 450);
-    if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
+    flashOnce();
+  }, [flashOnce]);
+
+  // Live-call mode: record the number the real caller announced.
+  const recordNumber = useCallback(
+    (n: number) => {
+      setHistory((prev) => appendNumber(prev, n));
+      flashOnce();
+    },
+    [flashOnce]
+  );
+
+  // Correction: tapping a called number takes it back off the history.
+  const retractNumber = useCallback((n: number) => {
+    setHistory((prev) => removeNumber(prev, n));
   }, []);
 
   const undo = () => setHistory((prev) => prev.slice(0, -1));
@@ -271,13 +318,13 @@ export default function App() {
     setConfirmReset(false);
   };
 
-  // Keyboard: space / enter to draw, backspace to undo
+  // Keyboard: space / enter to draw (random mode), backspace to undo
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
-        draw();
+        if (!liveMode) draw();
       } else if (e.key === "Backspace") {
         e.preventDefault();
         undo();
@@ -285,7 +332,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [draw]);
+  }, [draw, liveMode]);
 
   const lastLetter = last !== null ? letterFor(last) : null;
 
@@ -359,14 +406,14 @@ export default function App() {
           className={`hero ${last !== null ? "hero-active" : ""} ${flash ? "hero-flash" : ""}`}
           data-letter={lastLetter ?? ""}
           aria-live="polite"
-          role="button"
-          tabIndex={0}
-          onPointerDown={startHold}
-          onPointerUp={cancelHold}
-          onPointerLeave={cancelHold}
-          onPointerCancel={cancelHold}
-          onContextMenu={(e) => e.preventDefault()}
-          aria-label="Hold to draw a number"
+          role={liveMode ? undefined : "button"}
+          tabIndex={liveMode ? undefined : 0}
+          onPointerDown={liveMode ? undefined : startHold}
+          onPointerUp={liveMode ? undefined : cancelHold}
+          onPointerLeave={liveMode ? undefined : cancelHold}
+          onPointerCancel={liveMode ? undefined : cancelHold}
+          onContextMenu={liveMode ? undefined : (e) => e.preventDefault()}
+          aria-label={liveMode ? "Last called number" : "Hold to draw a number"}
         >
           {last !== null ? (
             <>
@@ -374,7 +421,13 @@ export default function App() {
               <span className="hero-number">{last}</span>
             </>
           ) : (
-            <span className="hero-empty">{remaining === 0 ? "All drawn" : "Hold to draw"}</span>
+            <span className="hero-empty">
+              {remaining === 0
+                ? "All drawn"
+                : liveMode
+                  ? "Tap numbers on the board"
+                  : "Hold to draw"}
+            </span>
           )}
           {holding && <span className="hero-hold-bar" style={{ animationDuration: `${HOLD_MS}ms` }} />}
         </section>
@@ -410,8 +463,11 @@ export default function App() {
                     return (
                       <div
                         key={n}
-                        className={`cell ${called ? "cell-called" : ""}`}
-                        title={called ? `Called #${orderIndex.get(n)}` : undefined}
+                        className={`cell ${called ? "cell-called" : ""} ${liveMode ? "cell-live" : ""}`}
+                        title={called ? `Called #${orderIndex.get(n)}` : liveMode ? `Call ${n}` : undefined}
+                        onClick={liveMode ? () => (called ? retractNumber(n) : recordNumber(n)) : undefined}
+                        role={liveMode ? "button" : undefined}
+                        aria-pressed={liveMode ? called : undefined}
                       >
                         <span className="cell-num">{n}</span>
                       </div>
@@ -424,7 +480,11 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="footer">Hold the card to draw · Space / Enter also draws · Backspace undoes</footer>
+      <footer className="footer">
+        {liveMode
+          ? "Live call: tap called numbers on the board · tap a called number to retract · Backspace undoes"
+          : "Hold the card to draw · Space / Enter also draws · Backspace undoes"}
+      </footer>
 
       {toast && lastJokes.length > 0 && (
         <div className="toast" data-letter={toast.letter} key={toast.key} role="status">
@@ -508,6 +568,16 @@ export default function App() {
               }}
             >
               <SyncIcon /> Sync settings
+            </button>
+            <button
+              className="menu-item"
+              role="menuitem"
+              onClick={() => {
+                setLiveMode((v) => !v);
+                setMenuOpen(false);
+              }}
+            >
+              <CallIcon /> {liveMode ? "Drawing: live call" : "Drawing: random"}
             </button>
             <button
               className="menu-item"

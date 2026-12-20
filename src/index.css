@@ -957,3 +957,14 @@ body {
     font-size: 0.8rem;
   }
 }
+
+/* Live-call mode: board cells are tap targets. */
+.cell-live {
+  cursor: pointer;
+}
+.cell-live:hover {
+  outline: 1px solid var(--accent);
+}
+.cell-live:active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
